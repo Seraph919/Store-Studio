@@ -61,6 +61,7 @@ public class SecurityConfiguration {
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml"
                         ).permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
                         // MCP endpoints accept scoped X-API-Key credentials, never owner JWT privileges.
                         .requestMatchers(HttpMethod.GET, "/api/v1/mcp/products").hasAuthority("MCP_PRODUCTS_READ")
                         .requestMatchers(HttpMethod.GET, "/api/v1/mcp/orders").hasAuthority("MCP_ORDERS_READ")

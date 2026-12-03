@@ -1,9 +1,8 @@
 services:
   backend:
-    container_name: spring-backend
+    container_name: backend
     build:
-      context: ./server
-    # Accessed through the frontend proxy; never publish the admin API directly.
+      context: ./app/server
     expose:
     -  "8080"
     networks:
@@ -12,11 +11,14 @@ services:
     - .env
     restart: unless-stopped
     depends_on:
-      flyway:
-        condition: service_completed_successfully
       redis:
         condition: service_healthy
-
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
   redis:
     image: redis:alpine
     container_name: redis
@@ -29,14 +31,11 @@ services:
       timeout: 3s
       retries: 5
 
-
   postgres:
     image: postgres:latest
     container_name: postgres
     env_file:
       - .env
-  
-
     volumes:
       - postgres_data:/var/lib/postgresql
     networks:
@@ -48,41 +47,22 @@ services:
       retries: 5
     restart: unless-stopped
 
-  flyway:
-    image: flyway/flyway:latest
-    container_name: flyway
-    command: -connectRetries=60 migrate
-    depends_on:
-      postgres:
-        condition: service_healthy
-    volumes:
-      - ./server/src/main/resources/db/migration:/flyway/sql
-    env_file:
-      - .env
-    networks:
-      - private
-
-  front-end:
-    container_name: react-frontend
+  gateway:
+    container_name: gateway
     build:
-      context: ./client
+      context: ./app/gateway
     env_file:
       - .env
-    environment:
-      - VITE_BACKEND_URL=http://spring-backend:8080
-    volumes:
-      - ./client/src:/app/src
-      - ./client/public:/app/public
-      - ./client/index.html:/app/index.html
-      - ./client/vite.config.ts:/app/vite.config.ts
-    command: npm run preview -- --host 0.0.0.0 --port 5173
     ports:
-      - "5173:5173"
+      - "80:80"
+      - "443:443"
     networks:
       - private
     restart: unless-stopped
     depends_on:
-    - backend
+      backend: 
+        condition: service_healthy
+        
 
 
 networks:
