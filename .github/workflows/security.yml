@@ -1,0 +1,70 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"  # minute hour day-of-month month day-of-week
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan repository
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "1"
+
+  image-scan:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: store-backend:scan
+            context: ./app/server
+
+          - image: store-gateway:scan
+            context: ./app/gateway
+
+          - image: postgres:latest
+            context: ""
+
+          - image: redis:alpine
+            context: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        if: matrix.context != ''
+        run: docker build -t ${{ matrix.image }} ${{ matrix.context }}
+
+      - name: Pull image
+        if: matrix.context == ''
+        run: docker pull ${{ matrix.image }}
+
+      - name: Scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ matrix.image }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "1"
