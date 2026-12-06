@@ -19,4 +19,10 @@ clean:
 
 re: clean up
 
-.PHONY: build up down logs db clean
+backup:
+	docker compose exec backup ls -lh /backups
+
+ps:
+	@docker compose ps -a --format "table {{.Name}}\t{{.State}}\t{{.Health}}\t{{.RunningFor}}\t{{.Ports}}"
+
+.PHONY: build up down logs db clean ps backup

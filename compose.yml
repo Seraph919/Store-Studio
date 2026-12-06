@@ -1,4 +1,27 @@
 services:
+
+  gateway:
+    container_name: gateway
+    build:
+      context: ./app/gateway
+    environment:
+      STORE_DOMAIN: ${STORE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - private
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8081/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    depends_on:
+      backend: 
+        condition: service_healthy
+        
+
   backend:
     container_name: backend
     build:
@@ -25,15 +48,20 @@ services:
       CF_BUCKET: ${CF_BUCKET:-}
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-}
     restart: unless-stopped
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
-      retries: 5
+      retries: 3
       start_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+
+
   redis:
     image: redis:alpine
     container_name: redis
@@ -42,9 +70,10 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
+      interval: 10s
       timeout: 3s
       retries: 5
+
 
   postgres:
     image: postgres:latest
@@ -58,31 +87,35 @@ services:
     networks:
       - private
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres -d store_db" ]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
 
-  gateway:
-    container_name: gateway
+  backup:
+    container_name: backup
     build:
-      context: ./app/gateway
-    environment:
-      STORE_DOMAIN: ${STORE_DOMAIN:-localhost}
-    ports:
-      - "80:80"
-      - "443:443"
+      context: ./backup
     networks:
       - private
-    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_INTERVAL: 86400
+      BACKUP_RETENTION: 14
+    volumes:
+      - backup_data:/backups
     depends_on:
-      backend: 
-        condition: service_healthy
-        
-
+      postgres:
+        condition:
+          service_healthy
 
 networks:
   private:
 volumes:
   postgres_data:
+  backup_data:
