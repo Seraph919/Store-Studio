@@ -65,7 +65,7 @@ services:
   redis:
     container_name: redis
     build:
-      context:
+      context: .
       dockerfile_inline: |
         FROM redis:8-alpine
         RUN apk upgrade --no-cache

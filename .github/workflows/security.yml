@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "0 6 * * 1"  # minute hour day-of-month month day-of-week
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -32,39 +32,35 @@ jobs:
   image-scan:
     runs-on: ubuntu-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: store-backend:scan
-            context: ./app/server
-
-          - image: store-gateway:scan
-            context: ./app/gateway
-
-          - image: postgres:latest
-            context: ""
-
-          - image: redis:alpine
-            context: ""
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build image
-        if: matrix.context != ''
-        run: docker build -t ${{ matrix.image }} ${{ matrix.context }}
+      - name: Pull upstream images
+        run: docker compose pull --ignore-buildable
 
-      - name: Pull image
-        if: matrix.context == ''
-        run: docker pull ${{ matrix.image }}
+      - name: Build custom images
+        run: docker compose build --pull --no-cache
 
-      - name: Scan image
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241
         with:
-          scan-type: image
-          image-ref: ${{ matrix.image }}
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          format: table
-          exit-code: "1"
+          version: v0.77.0
+
+      - name: Scan all Compose images
+        run: |
+          images=$(docker compose config --images | sort -u)
+          failed=0
+
+          for image in $images; do
+            echo "::group::Scanning $image"
+
+            trivy image \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --exit-code 1 \
+              "$image" || failed=1
+
+            echo "::endgroup::"
+          done
+
+          exit "$failed"
