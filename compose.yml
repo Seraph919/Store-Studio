@@ -63,20 +63,24 @@ services:
 
 
   redis:
-    image: redis:alpine
     container_name: redis
-    networks:
-      - private
-    restart: unless-stopped
+    build:
+      context:
+      dockerfile_inline: |
+        FROM redis:8-alpine
+        RUN apk upgrade --no-cache
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 5
+    networks:
+      - private
+    restart: unless-stopped
 
 
   postgres:
-    image: postgres:latest
+    image: postgres:15.20-alpine3.24
     container_name: postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
