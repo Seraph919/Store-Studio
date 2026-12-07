@@ -22,7 +22,10 @@ re: clean up
 backup:
 	docker compose exec backup ls -lh /backups
 
+restore:
+	@./scripts/restore.sh $(if $(FILE),$(FILE),--list)
+
 ps:
 	@docker compose ps -a --format "table {{.Name}}\t{{.State}}\t{{.Health}}\t{{.RunningFor}}\t{{.Ports}}"
 
-.PHONY: build up down logs db clean ps backup
+.PHONY: build up down logs db clean ps backup restore
