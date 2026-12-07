@@ -84,7 +84,7 @@ services:
     build:
       context: .
       dockerfile_inline: |
-        FROM postgres:18-alpine
+        FROM postgres:19-alpine
         RUN apk upgrade --no-cache && \
             apk add --no-cache su-exec && \
             rm -f /usr/local/bin/gosu && \
