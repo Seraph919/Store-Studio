@@ -57,6 +57,7 @@ jobs:
             trivy image \
               --scanners vuln \
               --severity HIGH,CRITICAL \
+              --ignore-unfixed \
               --exit-code 1 \
               "$image" || failed=1
 

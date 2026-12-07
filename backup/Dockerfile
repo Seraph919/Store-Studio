@@ -1,9 +1,11 @@
-FROM postgres:18-alpine
+FROM alpine:latest
 
-RUN mkdir -p /backups && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache postgresql18-client && \
+    mkdir -p /backups && \
     chown postgres:postgres /backups
 
-COPY --chown=755 script.sh /script/script.sh
+COPY --chown=postgres:postgres --chmod=755 script.sh /script/script.sh
 
 USER postgres
 

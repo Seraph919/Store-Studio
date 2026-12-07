@@ -80,8 +80,15 @@ services:
 
 
   postgres:
-    image: postgres:15.20-alpine3.24
     container_name: postgres
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:18-alpine
+        RUN apk upgrade --no-cache && \
+            apk add --no-cache su-exec && \
+            rm -f /usr/local/bin/gosu && \
+            sed -i 's/\bgosu\b/su-exec/g' /usr/local/bin/docker-entrypoint.sh
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

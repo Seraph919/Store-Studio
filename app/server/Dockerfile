@@ -18,7 +18,8 @@ RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 
-RUN addgroup -g 10001 appgroup && \
+RUN apk upgrade --no-cache && \
+    addgroup -g 10001 appgroup && \
     adduser -u 10001 -G appgroup -h /home/appuser -D appuser
 
 
