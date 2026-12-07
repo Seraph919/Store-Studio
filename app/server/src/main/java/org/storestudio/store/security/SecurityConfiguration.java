@@ -52,15 +52,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/setup/owner").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/setup/complete").hasAnyRole("OWNER", "ADMIN")
                         .requestMatchers("/api/v1/setup/**").denyAll()
-                        .requestMatchers(
-                                "/auth/**",
-                                "/api/v1/auth/**",
-                                "/swagger/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**",
-                                "/v3/api-docs.yaml"
-                        ).permitAll()
+                        .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         // MCP endpoints accept scoped X-API-Key credentials, never owner JWT privileges.
                         .requestMatchers(HttpMethod.GET, "/api/v1/mcp/products").hasAuthority("MCP_PRODUCTS_READ")

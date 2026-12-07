@@ -1,4 +1,27 @@
 services:
+
+  gateway:
+    container_name: gateway
+    build:
+      context: ./app/gateway
+    environment:
+      STORE_DOMAIN: ${STORE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - private
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8081/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    depends_on:
+      backend: 
+        condition: service_healthy
+        
+
   backend:
     container_name: backend
     build:
@@ -7,65 +30,103 @@ services:
     -  "8080"
     networks:
     -  private
-    env_file:
-    - .env
+    environment:
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      ADMIN_MAIL: ${ADMIN_MAIL}
+      APP_PASSWORD: ${APP_PASSWORD}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      CORS_ALLOWED_ORIGIN_PATTERNS: ${CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,https://*.trycloudflare.com}
+      CF_ACC_ID: ${CF_ACC_ID:-}
+      CF_ACC_KEY: ${CF_ACC_KEY:-}
+      CF_SEC_ID: ${CF_SEC_ID:-}
+      CF_BUCKET: ${CF_BUCKET:-}
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-}
     restart: unless-stopped
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
-      retries: 5
+      retries: 3
       start_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+
+
   redis:
-    image: redis:alpine
     container_name: redis
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM redis:8-alpine
+        RUN apk upgrade --no-cache
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     networks:
       - private
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
+
 
   postgres:
-    image: postgres:latest
     container_name: postgres
-    env_file:
-      - .env
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:18-alpine
+        RUN apk upgrade --no-cache && \
+            apk add --no-cache su-exec && \
+            rm -f /usr/local/bin/gosu && \
+            sed -i 's/\bgosu\b/su-exec/g' /usr/local/bin/docker-entrypoint.sh
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql
     networks:
       - private
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres -d store_db" ]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
 
-  gateway:
-    container_name: gateway
+  backup:
+    container_name: backup
     build:
-      context: ./app/gateway
-    env_file:
-      - .env
-    ports:
-      - "80:80"
-      - "443:443"
+      context: ./backup
     networks:
       - private
-    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_INTERVAL: 86400
+      BACKUP_RETENTION: 14
+    volumes:
+      - backup_data:/backups
     depends_on:
-      backend: 
-        condition: service_healthy
-        
-
+      postgres:
+        condition:
+          service_healthy
 
 networks:
   private:
 volumes:
   postgres_data:
+  backup_data:
