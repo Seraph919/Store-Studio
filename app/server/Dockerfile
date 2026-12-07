@@ -16,7 +16,7 @@ RUN mvn clean package -DskipTests
 # ========================================================
 
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 RUN apk upgrade --no-cache && \
     addgroup -g 10001 appgroup && \
