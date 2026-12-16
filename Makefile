@@ -1,30 +1,31 @@
 
-COMMAND = docker compose
-
 up:
-	$(COMMAND) up -d --build
+	docker compose up -d --build
 
 build:
 	mvn clean package -DskipTests
 
 down:
-	$(COMMAND) down
+	docker compose down
 
 logs:
-	$(COMMAND) logs -f
+	docker compose logs -f
 
 db:
-	$(COMMAND) exec -it postgres psql -U postgres -d store_db
+	docker compose exec -it postgres psql -U postgres -d store_db
 
 clean:
-	$(COMMAND) down -v
+	docker compose down -v
 
 re: clean up
 
 backup:
-	$(COMMAND) exec backup ls -lh /backups
+	docker compose exec backup ls -lh /backups
+
+restore:
+	@./scripts/restore.sh $(if $(FILE),$(FILE),--list)
 
 ps:
-	@$(COMMAND) ps -a --format "table {{.Name}}\t{{.State}}\t{{.Health}}\t{{.RunningFor}}\t{{.Ports}}"
+	@docker compose ps -a --format "table {{.Name}}\t{{.State}}\t{{.Health}}\t{{.RunningFor}}\t{{.Ports}}"
 
-.PHONY: build up down logs db clean ps backup
+.PHONY: build up down logs db clean ps backup restore
