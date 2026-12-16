@@ -35,11 +35,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Configure Docker Hub mirror
+        run: |
+          sudo python3 -c '
+          import json, pathlib
+          p = pathlib.Path("/etc/docker/daemon.json")
+          cfg = json.loads(p.read_text()) if p.exists() else {}
+          mirrors = cfg.get("registry-mirrors", [])
+          if "https://mirror.gcr.io" not in mirrors:
+              mirrors.insert(0, "https://mirror.gcr.io")
+          cfg["registry-mirrors"] = mirrors
+          p.write_text(json.dumps(cfg, indent=2) + "\n")
+          '
+          sudo systemctl restart docker
+
       - name: Pull upstream images
-        run: docker compose pull --ignore-buildable
+        run: docker compose --env-file .env.example pull --ignore-buildable
 
       - name: Build custom images
-        run: docker compose build --pull --no-cache
+        run: docker compose --env-file .env.example build --pull --no-cache
 
       - name: Install Trivy
         uses: aquasecurity/setup-trivy@a0e5e8d8f5936915ac0292775f38a64d6fabe7a7
@@ -48,7 +62,7 @@ jobs:
 
       - name: Scan all Compose images
         run: |
-          images=$(docker compose config --images | sort -u)
+          images=$(docker compose --env-file .env.example config --images | sort -u)
           failed=0
 
           for image in $images; do
