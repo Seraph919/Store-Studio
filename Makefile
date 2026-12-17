@@ -1,21 +1,28 @@
+MCP ?= false
+
+COMPOSE := docker compose
+
+ifeq ($(MCP),true)
+COMPOSE += --profile mcp
+endif
 
 up:
-	docker compose up -d --build
+	$(COMPOSE) up -d --build
 
 build:
 	mvn clean package -DskipTests
 
 down:
-	docker compose down
+	docker compose --profile "*" down
 
 logs:
-	docker compose logs -f
+	docker compose --profile "*" logs -f
 
 db:
 	docker compose exec -it postgres psql -U postgres -d store_db
 
 clean:
-	docker compose down -v
+	docker compose --profile "*" down -v
 
 re: clean up
 
@@ -26,6 +33,16 @@ restore:
 	@./scripts/restore.sh $(if $(FILE),$(FILE),--list)
 
 ps:
-	@docker compose ps -a --format "table {{.Name}}\t{{.State}}\t{{.Health}}\t{{.RunningFor}}\t{{.Ports}}"
+	@docker compose --profile "*" ps -a --format "table {{.Name}}\t{{.State}}\t{{.Health}}\t{{.RunningFor}}\t{{.Ports}}"
 
-.PHONY: build up down logs db clean ps backup restore
+mcp-up:
+	docker compose up -d --build mcp
+
+mcp-down:
+	docker compose stop mcp
+	docker compose rm -f mcp
+
+mcp-logs:
+	docker compose logs -f mcp
+
+.PHONY: build up down logs db clean re ps backup restore mcp-up mcp-down mcp-logs

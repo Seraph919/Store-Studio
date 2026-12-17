@@ -34,6 +34,11 @@
         reverse_proxy backend:8080
     }
 
+    # Optional MCP server (when --profile mcp is enabled)
+    handle /mcp* {
+        reverse_proxy mcp:8000
+    }
+
     # React frontend
     handle {
         root * /srv
