@@ -124,6 +124,31 @@ services:
       postgres:
         condition:
           service_healthy
+    restart: unless-stopped
+
+  mcp:
+    container_name: mcp
+    build:
+      context: ./app/mcp
+      dockerfile: Dockerfile
+    profiles:
+      - mcp
+    networks:
+      - private
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8000}:8000"
+    environment:
+      STORE_API_URL: http://backend:8080
+      STORE_ALLOW_INSECURE_HTTP: "true"
+      STORE_API_KEY: ${STORE_API_KEY:-}
+      MCP_UPSTREAM_TOKEN: ${MCP_UPSTREAM_TOKEN:-}
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: ${MCP_PORT:-8000}
+      MCP_PUBLIC_HOST: ${MCP_PUBLIC_HOST:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
 networks:
   private:

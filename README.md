@@ -47,19 +47,86 @@ Sellers can choose payment terms **for each product**:
 
 Start with the included generic branding or upload your own logos, colors, and media. The optional ring-size guide is off by default, so it won't appear in stores that don't sell rings. Each template keeps its own visual configuration.
 
+### Optional AI integration
+
+Store Studio includes an optional Model Context Protocol (MCP) server that connects compatible AI assistants and agents to your store.
+
+- Browse and manage products.
+- Monitor inventory and stock levels.
+- Access and manage orders.
+- Retrieve store analytics.
+- Access supported store settings.
+
+The MCP server runs as a separate Docker container and communicates with Store Studio through its authenticated API.
+
+It is disabled by default. Store Studio remains fully functional without it.
+
 ![Storefront](docs/screenshots/poster.png)
 
 ## Getting started
 
-1. **Download or clone** this repository onto the server where your shop will run.
-2. **Configure** your private `.env` file and create installation credentials.
-3. **Start** the application and open its setup wizard.
-4. **Create your owner account**, choose your design, and publish.
-5. **Add your products**, configure delivery/payment terms, and start taking orders.
+### 1. Clone the repository
 
-For exact prerequisites, commands, configuration values, and production precautions, follow the **[Developer & deployment guide](DEV_README.md)** and **[Installation guide](INSTALLATION.md)**.
+```bash
+git clone --recurse-submodules https://github.com/Seraph919/Store-Studio.git
+cd Store-Studio
+```
 
-The application supports an **optional demo storefront** with fictional products, photos, and homepage content. Use it for evaluation only; instructions are in [Demo seeding](docs/DEMO_SEEDING.md).
+This also downloads the optional MCP server.
+
+### 2. Configure your installation
+
+Follow the [Installation guide](INSTALLATION.md) to configure your `.env` file and installation credentials.
+
+### 3. Start Store Studio
+
+**Standard installation:**
+
+```bash
+make up
+```
+
+**Installation with MCP support:**
+
+```bash
+make up MCP=true
+```
+
+The MCP server is disabled by default and requires additional configuration. See the [MCP setup guide](docs/MCP_SETUP.md) before enabling it.
+
+### 4. Set up your store
+
+- Open the application and complete the setup wizard.
+- Create your owner account.
+- Customize your storefront.
+- Add products and configure delivery and payment terms.
+
+### 5. Optional MCP integration
+
+Enable the MCP server on an existing installation:
+
+```bash
+make mcp-up
+```
+
+Disable it without stopping your store:
+
+```bash
+make mcp-down
+```
+
+See the [MCP setup guide](docs/MCP_SETUP.md) and [MCP server documentation](app/mcp/README.md) for configuration
+and supported clients.
+
+### Demo storefront
+
+Store Studio supports an optional demo storefront with fictional
+products, photos, and homepage content. Use it for evaluation only.
+See [Demo seeding](docs/DEMO_SEEDING.md).
+
+For prerequisites, configuration, architecture, and production
+deployment, refer to the [Developer guide](DEV_README.md)
+and [Installation guide](INSTALLATION.md).
 
 ## Documentation
 
@@ -68,7 +135,7 @@ The application supports an **optional demo storefront** with fictional products
 - [Storefront templates and customization](docs/Storefronts.md)
 - [R2 media and image framing](docs/R2_MEDIA_AND_FRAMING.md)
 - [Checkout payment policies](docs/PAYMENT_TERMS.md)
-- [Optional integrations and API keys](docs/MCP_API_KEYS.md)
+- [MCP setup guide](docs/MCP_SETUP.md) and [MCP API keys](docs/MCP_API_KEYS.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Open source

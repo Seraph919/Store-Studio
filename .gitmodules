@@ -1,0 +1,3 @@
+[submodule "app/mcp"]
+	path = app/mcp
+	url = https://github.com/Seraph919/Store-Studio-MCP-Server.git

@@ -10,6 +10,7 @@
         directives `
             Include @coraza.conf-recommended
             Include @crs-setup.conf.example
+            SecAction "id:900901,phase:1,pass,t:none,nolog,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"
             Include @owasp_crs/*.conf
 
             SecRuleEngine On
@@ -32,6 +33,11 @@
     # Spring Boot API
     handle /api/* {
         reverse_proxy backend:8080
+    }
+
+    # Optional MCP server (when --profile mcp is enabled)
+    handle /mcp* {
+        reverse_proxy mcp:8000
     }
 
     # React frontend
