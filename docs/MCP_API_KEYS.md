@@ -12,7 +12,7 @@ Use the project's existing Docker Compose configuration:
 docker compose up --build -d
 ```
 
-The `flyway` Compose service automatically applies `V6__mcp_api_keys.sql` to PostgreSQL. The app's internal Flyway configuration remains disabled because this Compose service owns migrations.
+Spring Boot runs Flyway migrations automatically on startup and applies `V6__mcp_api_keys.sql` to PostgreSQL.
 
 ## Easiest option: generate a key from the dashboard
 
@@ -124,4 +124,4 @@ This returns HTTP **204**; the revoked key stops working immediately. You can cr
 - The generated token is shown exactly once, with `Cache-Control: no-store`.
 - Use HTTPS outside local development; never log or commit the key.
 
-**Note:** This repository does not include the Python MCP server itself. It adds the backend API and authentication needed by your separate MCP server project.
+**Note:** To run the bundled Python MCP server (`app/mcp`) and connect an MCP client, see the [MCP Setup Guide](MCP_SETUP.md).

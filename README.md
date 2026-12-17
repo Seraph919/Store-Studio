@@ -92,7 +92,7 @@ make up
 make up MCP=true
 ```
 
-The MCP server is disabled by default and requires additional configuration. See the [MCP integration guide](docs/MCP_API_KEYS.md) before enabling it.
+The MCP server is disabled by default and requires additional configuration. See the [MCP setup guide](docs/MCP_SETUP.md) before enabling it.
 
 ### 4. Set up your store
 
@@ -115,7 +115,7 @@ Disable it without stopping your store:
 make mcp-down
 ```
 
-See the [MCP server documentation](app/mcp/README.md) for configuration
+See the [MCP setup guide](docs/MCP_SETUP.md) and [MCP server documentation](app/mcp/README.md) for configuration
 and supported clients.
 
 ### Demo storefront
@@ -135,7 +135,7 @@ and [Installation guide](INSTALLATION.md).
 - [Storefront templates and customization](docs/Storefronts.md)
 - [R2 media and image framing](docs/R2_MEDIA_AND_FRAMING.md)
 - [Checkout payment policies](docs/PAYMENT_TERMS.md)
-- [Optional integrations and API keys](docs/MCP_API_KEYS.md)
+- [MCP setup guide](docs/MCP_SETUP.md) and [MCP API keys](docs/MCP_API_KEYS.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Open source
