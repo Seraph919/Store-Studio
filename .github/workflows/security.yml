@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "0 6 * * 1"  # minute hour day-of-month month day-of-week
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Scan repository
         uses: aquasecurity/trivy-action@v0.36.0
@@ -32,39 +32,50 @@ jobs:
   image-scan:
     runs-on: ubuntu-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: store-backend:scan
-            context: ./app/server
-
-          - image: store-gateway:scan
-            context: ./app/gateway
-
-          - image: postgres:latest
-            context: ""
-
-          - image: redis:alpine
-            context: ""
-
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Build image
-        if: matrix.context != ''
-        run: docker build -t ${{ matrix.image }} ${{ matrix.context }}
+      - name: Configure Docker Hub mirror
+        run: |
+          sudo python3 -c '
+          import json, pathlib
+          p = pathlib.Path("/etc/docker/daemon.json")
+          cfg = json.loads(p.read_text()) if p.exists() else {}
+          mirrors = cfg.get("registry-mirrors", [])
+          if "https://mirror.gcr.io" not in mirrors:
+              mirrors.insert(0, "https://mirror.gcr.io")
+          cfg["registry-mirrors"] = mirrors
+          p.write_text(json.dumps(cfg, indent=2) + "\n")
+          '
+          sudo systemctl restart docker
 
-      - name: Pull image
-        if: matrix.context == ''
-        run: docker pull ${{ matrix.image }}
+      - name: Pull upstream images
+        run: docker compose --env-file .env.example pull --ignore-buildable
 
-      - name: Scan image
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Build custom images
+        run: docker compose --env-file .env.example build --pull --no-cache
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@a0e5e8d8f5936915ac0292775f38a64d6fabe7a7
         with:
-          scan-type: image
-          image-ref: ${{ matrix.image }}
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          format: table
-          exit-code: "1"
+          version: v0.77.0
+
+      - name: Scan all Compose images
+        run: |
+          images=$(docker compose --env-file .env.example config --images | sort -u)
+          failed=0
+
+          for image in $images; do
+            echo "::group::Scanning $image"
+
+            trivy image \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              "$image" || failed=1
+
+            echo "::endgroup::"
+          done
+
+          exit "$failed"

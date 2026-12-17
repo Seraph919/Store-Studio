@@ -1,7 +1,7 @@
 # spring
 
 # Stage 1: Building
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-25 AS build
 
 WORKDIR /app
 
@@ -16,9 +16,10 @@ RUN mvn clean package -DskipTests
 # ========================================================
 
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
-RUN addgroup -g 10001 appgroup && \
+RUN apk upgrade --no-cache && \
+    addgroup -g 10001 appgroup && \
     adduser -u 10001 -G appgroup -h /home/appuser -D appuser
 
 

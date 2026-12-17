@@ -63,21 +63,32 @@ services:
 
 
   redis:
-    image: redis:alpine
     container_name: redis
-    networks:
-      - private
-    restart: unless-stopped
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM redis:8-alpine
+        RUN apk upgrade --no-cache
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 5
+    networks:
+      - private
+    restart: unless-stopped
 
 
   postgres:
-    image: postgres:latest
     container_name: postgres
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:19-alpine
+        RUN apk upgrade --no-cache && \
+            apk add --no-cache su-exec && \
+            rm -f /usr/local/bin/gosu && \
+            sed -i 's/\bgosu\b/su-exec/g' /usr/local/bin/docker-entrypoint.sh
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
